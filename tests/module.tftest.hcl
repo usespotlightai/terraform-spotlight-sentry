@@ -155,6 +155,33 @@ run "resolves_the_issue_when_its_task_finishes" {
   }
 }
 
+run "proposes_to_resolve_an_issue" {
+  command = plan
+
+  variables {
+    resolve_tool = true
+  }
+
+  assert {
+    condition     = length(spotlight_integration.this[0].definition.tools["resolve-issue"].approval.because) > 0
+    error_message = "A person approves each call."
+  }
+
+  assert {
+    condition     = spotlight_integration.this[0].definition.actions["resolve-issue"].request.method == "PUT" && strcontains(spotlight_integration.this[0].definition.actions["resolve-issue"].request.body, "\"status\": \"resolved\"")
+    error_message = "The tool resolves the issue."
+  }
+}
+
+run "tells_a_waiting_task_that_its_issue_changed" {
+  command = plan
+
+  assert {
+    condition     = alltrue([for each in slice(spotlight_integration.this[0].definition.webhook.events, 2, 4) : each.raise.answers && length(each.raise.message) > 0])
+    error_message = "A resolve or a regression answers a task that waits on a person."
+  }
+}
+
 run "refuses_another_status" {
   command = plan
 

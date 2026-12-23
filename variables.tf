@@ -108,6 +108,12 @@ variable "resolve_on_finish" {
   }
 }
 
+variable "resolve_tool" {
+  description = "Whether agents get the tool `resolve-issue`, which resolves a Sentry issue once a person approves the call. The auth token then needs Issue & Event: Read & Write."
+  type        = bool
+  default     = false
+}
+
 variable "create_secrets" {
   description = "Whether the module creates the two secrets from `client_secret` and `auth_token`. False uses the workspace secrets named `client_secret_name` and `auth_token_name`, which you keep yourself; the auth token's secret must then be bound to the host of `sentry_url` in the `authorization` header, with the prefix `Bearer `."
   type        = bool

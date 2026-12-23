@@ -10,8 +10,8 @@ Sentry ──webhook (signed with the client secret)──▶ webhook_url
                                                       ▼
                          event_alert.triggered → opens a task on the lines whose role is line_role
                          issue.created         → (or this, with opens_on = "issue")
-                         issue.resolved        → a note on the issue's task
-                         issue.unresolved      → a note on the issue's task
+                         issue.resolved        → the answer to the task's open question
+                         issue.unresolved      → the answer to the task's open question
                                                       │
 agent ──get-issue, get-latest-event (auth token)──────┤ /api/0/organizations/<organization>/issues/<id>/
 task finishes ──PUT status (auth token)───────────────┘ only with resolve_on_finish
@@ -59,7 +59,7 @@ output "sentry_webhook_url" {
 ### Prepare Sentry
 
 1. In Sentry, open Settings › Developer Settings › Custom Integrations, and create an internal integration.
-2. Give it the permission Issue & Event: Read. To use `resolve_on_finish`, give Issue & Event: Read & Write.
+2. Give it the permission Issue & Event: Read. To use `resolve_on_finish` or `resolve_tool`, give Issue & Event: Read & Write.
 3. Turn on Alert Rule Action, so that alert rules can send to it. Under Webhooks, subscribe to `issue`.
 4. Copy the client secret into `client_secret`, and the integration's auth token into `auth_token`.
 5. Run `terraform apply`, give `webhook_url` as the integration's webhook URL, and save.
@@ -86,6 +86,14 @@ tools = [module.sentry.tools["get-latest-event"]]
 ### Resolve the issue
 
 Set `resolve_on_finish = "resolvedInNextRelease"` to resolve the issue in Sentry's next release when its task finishes, or `"resolved"` to resolve it at once. The auth token then needs Issue & Event: Read & Write.
+
+### Let an agent propose to resolve an issue
+
+Set `resolve_tool = true` to give agents the tool `resolve-issue`. An agent calls it once the fix is live, or when an issue needs no fix. Spotlight asks a person first, and resolves the issue in Sentry only when they approve. The auth token then needs Issue & Event: Read & Write.
+
+### Hear that an issue changed
+
+When someone resolves the issue in Sentry, or it comes back, a task that waits on a person's answer hears it and goes on. To move a task instead, name `resolved` or `unresolved` from the `happenings` output in a line's reactions. At any other time, the change leaves the task as it is.
 
 ### Keep the secrets yourself
 
@@ -175,6 +183,7 @@ No modules.
 | <a name="input_name"></a> [name](#input\_name) | What the integration is called in the web app. | `string` | `"Sentry"` | no |
 | <a name="input_opens_on"></a> [opens\_on](#input\_opens\_on) | What opens a task: `alert` when an issue alert rule that sends to the integration fires, or `issue` when Sentry creates an issue. | `string` | `"alert"` | no |
 | <a name="input_resolve_on_finish"></a> [resolve\_on\_finish](#input\_resolve\_on\_finish) | The status the Sentry issue gets when its task finishes: `resolved`, or `resolvedInNextRelease`. Null leaves the issue as it is. | `string` | `null` | no |
+| <a name="input_resolve_tool"></a> [resolve\_tool](#input\_resolve\_tool) | Whether agents get the tool `resolve-issue`, which resolves a Sentry issue once a person approves the call. The auth token then needs Issue & Event: Read & Write. | `bool` | `false` | no |
 | <a name="input_secret_version"></a> [secret\_version](#input\_secret\_version) | Change it when `client_secret` or `auth_token` changes, so Terraform sends the new values to Spotlight. | `number` | `1` | no |
 | <a name="input_sentry_url"></a> [sentry\_url](#input\_sentry\_url) | The address of the Sentry API, as in `https://de.sentry.io` for the EU region or the address of a self-hosted Sentry. The auth token is sent only to its host. | `string` | `"https://sentry.io"` | no |
 | <a name="input_spotlight_url"></a> [spotlight\_url](#input\_spotlight\_url) | The address of your Spotlight, used only for the `webhook_url` output. Change it for a self-hosted Spotlight. | `string` | `"https://app.usespotlight.ai"` | no |
