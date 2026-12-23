@@ -171,6 +171,21 @@ run "proposes_to_resolve_an_issue" {
     condition     = spotlight_integration.this[0].definition.actions["resolve-issue"].request.method == "PUT" && strcontains(spotlight_integration.this[0].definition.actions["resolve-issue"].request.body, "\"status\": \"resolved\"")
     error_message = "The tool resolves the issue."
   }
+
+  assert {
+    condition     = strcontains(spotlight_integration.this[0].definition.actions["resolve-issue"].request.url, "/organizations/acme/issues/") && length(spotlight_integration.this[0].definition.actions["resolve-issue"].request.auth.secrets) == 1
+    error_message = "The request goes to an issue of the organization, with the auth token."
+  }
+
+  assert {
+    condition     = spotlight_integration.this[0].definition.tools["resolve-issue"].enabledOnMark == "sentry.issue" && !can(spotlight_integration.this[0].definition.tools["resolve-issue"].readOnly)
+    error_message = "Tasks with an issue have the tool, and it is not read-only."
+  }
+
+  assert {
+    condition     = spotlight_integration.this[0].definition.tools["resolve-issue"].inputs.last_seen.required
+    error_message = "An issue that came back can be resolved again in the same run."
+  }
 }
 
 run "tells_a_waiting_task_that_its_issue_changed" {
@@ -179,6 +194,11 @@ run "tells_a_waiting_task_that_its_issue_changed" {
   assert {
     condition     = alltrue([for each in slice(spotlight_integration.this[0].definition.webhook.events, 2, 4) : each.raise.answers && startswith(each.raise.message, "$${{ ")])
     error_message = "A resolve or a regression answers a task that waits on a person."
+  }
+
+  assert {
+    condition     = alltrue([for each in slice(spotlight_integration.this[0].definition.webhook.events, 2, 4) : strcontains(each.raise.message, "body.actor.type == \"application\"")])
+    error_message = "A change by an app, such as this module's own resolve, answers nothing."
   }
 }
 

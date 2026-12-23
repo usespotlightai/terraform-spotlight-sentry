@@ -14,6 +14,7 @@ Sentry ──webhook (signed with the client secret)──▶ webhook_url
                          issue.unresolved      → the answer to the task's open question
                                                       │
 agent ──get-issue, get-latest-event (auth token)──────┤ /api/0/organizations/<organization>/issues/<id>/
+agent ──resolve-issue, once a person approves─────────┤ only with resolve_tool
 task finishes ──PUT status (auth token)───────────────┘ only with resolve_on_finish
 ```
 
@@ -89,11 +90,15 @@ Set `resolve_on_finish = "resolvedInNextRelease"` to resolve the issue in Sentry
 
 ### Let an agent propose to resolve an issue
 
-Set `resolve_tool = true` to give agents the tool `resolve-issue`. An agent calls it once the fix is live, or when an issue needs no fix. Spotlight asks a person first, and resolves the issue in Sentry only when they approve. The auth token then needs Issue & Event: Read & Write.
+Set `resolve_tool = true` to give agents the tool `resolve-issue`. An agent calls it once the fix is live, or when an issue needs no fix. Spotlight asks a person first, and resolves the issue in Sentry only when they approve.
+
+The auth token then needs Issue & Event: Read & Write. If your internal integration can only read, raise its permission in Sentry before you turn this on, or Sentry refuses the call after the approval.
+
+Each run on a task with a `sentry.issue` mark has the tool, at every station. An agent can also name another issue of the organization, so check the ID on the approval.
 
 ### Hear that an issue changed
 
-When someone resolves the issue in Sentry, or it comes back, a task that waits on a person's answer hears it and goes on. To move a task instead, name `resolved` or `unresolved` from the `happenings` output in a line's reactions. At any other time, the change leaves the task as it is.
+When someone resolves the issue in Sentry, or it comes back, a task that waits on a person goes on with that as the answer. This holds for a question, a review and a run that failed, but not for an approval. A change by an app, such as Spotlight's own resolve, answers nothing. To move a task instead, name `resolved` or `unresolved` from the `happenings` output in a line's reactions. At any other time, the change leaves the task as it is.
 
 ### Keep the secrets yourself
 
