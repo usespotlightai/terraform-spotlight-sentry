@@ -177,7 +177,7 @@ run "tells_a_waiting_task_that_its_issue_changed" {
   command = plan
 
   assert {
-    condition     = alltrue([for each in slice(spotlight_integration.this[0].definition.webhook.events, 2, 4) : each.raise.answers && length(each.raise.message) > 0])
+    condition     = alltrue([for each in slice(spotlight_integration.this[0].definition.webhook.events, 2, 4) : each.raise.answers && startswith(each.raise.message, "$${{ ")])
     error_message = "A resolve or a regression answers a task that waits on a person."
   }
 }

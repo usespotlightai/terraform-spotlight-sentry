@@ -188,7 +188,7 @@ resource "spotlight_integration" "this" {
             happening = "${var.integration}.issue.resolved"
             label     = "Issue resolved"
             summary   = "The Sentry issue was resolved."
-            message   = "The Sentry issue was resolved."
+            message   = "$${{ \"The Sentry issue was resolved.\" }}"
             answers   = true
             marks     = [{ kind = local.issue_mark, value = "$${{ body.data.issue.id }}" }]
           }
@@ -199,7 +199,7 @@ resource "spotlight_integration" "this" {
             happening = "${var.integration}.issue.unresolved"
             label     = "Issue unresolved"
             summary   = "The Sentry issue was unresolved, or came back."
-            message   = "The Sentry issue was unresolved, or came back."
+            message   = "$${{ \"The Sentry issue was unresolved, or came back.\" }}"
             answers   = true
             marks     = [{ kind = local.issue_mark, value = "$${{ body.data.issue.id }}" }]
           }
