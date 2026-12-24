@@ -93,6 +93,29 @@ locals {
     }
   }
 
+  resolve_tool_actions = !var.resolve_tool ? {} : {
+    resolve-issue = {
+      request = {
+        method = "PUT"
+        url    = "${local.issues_url}/${local.checked_issue}/"
+        auth   = local.auth
+        body   = "$${{ {\"status\": \"resolved\"} }}"
+        expect = { success = "$${{ status >= 200 && status < 300 }}" }
+      }
+    }
+  }
+
+  resolve_tools = !var.resolve_tool ? {} : {
+    resolve-issue = {
+      action        = "resolve-issue"
+      description   = "Propose to resolve a Sentry issue. Use it once the fix is live and the error no longer happens, or when the issue needs no fix. Read the issue with `get-issue` first. Give the intent as: resolve <short ID> “<title>”, because <what shows it>."
+      inputs        = merge(local.issue_input, local.last_seen_input)
+      output        = "$${{ {\"status\": response.status} }}"
+      approval      = { because = "It resolves the issue in Sentry for the whole organization." }
+      enabledOnMark = local.issue_mark
+    }
+  }
+
   resolve_on = var.resolve_on_finish == null ? {} : {
     "task.finished" = [{ action = "resolve", to = local.for_issue }]
   }
@@ -105,7 +128,20 @@ locals {
     }
   }
 
-  checked_issue = "$${{ inputs.issue.matches(\"^[A-Za-z0-9-]+$\") ? inputs.issue : \"-\" }}"
+  # Spotlight sends a call once in a run. A later event of the issue makes the next call another one, so an issue that
+  # came back can be resolved again.
+  last_seen_input = {
+    last_seen = {
+      type        = "string"
+      description = "The issue's `lastSeen`, as `get-issue` returns it now."
+      required    = true
+    }
+  }
+
+  # A change by an app, such as this module's own request, is no news to a task that waits. Sentry itself is "sentry".
+  by_app = "has(body.actor) && has(body.actor.type) && body.actor.type == \"application\" && has(body.actor.id) && string(body.actor.id) != \"sentry\""
+
+  checked_issue = "$${{ inputs.issue.matches(\"^[A-Za-z0-9_-]+$\") ? inputs.issue : \"-\" }}"
 }
 
 resource "spotlight_secret" "client" {
@@ -165,6 +201,8 @@ resource "spotlight_integration" "this" {
             happening = "${var.integration}.issue.resolved"
             label     = "Issue resolved"
             summary   = "The Sentry issue was resolved."
+            message   = "$${{ ${local.by_app} ? \"\" : \"The Sentry issue was resolved.\" }}"
+            answers   = true
             marks     = [{ kind = local.issue_mark, value = "$${{ body.data.issue.id }}" }]
           }
         },
@@ -174,6 +212,8 @@ resource "spotlight_integration" "this" {
             happening = "${var.integration}.issue.unresolved"
             label     = "Issue unresolved"
             summary   = "The Sentry issue was unresolved, or came back."
+            message   = "$${{ ${local.by_app} ? \"\" : \"The Sentry issue was unresolved, or came back.\" }}"
+            answers   = true
             marks     = [{ kind = local.issue_mark, value = "$${{ body.data.issue.id }}" }]
           }
         },
@@ -197,9 +237,9 @@ resource "spotlight_integration" "this" {
           expect = { success = "$${{ status >= 200 && status < 300 }}" }
         }
       }
-    }, local.resolve_actions)
+    }, local.resolve_actions, local.resolve_tool_actions)
 
-    tools = {
+    tools = merge({
       get-issue = {
         action        = "get-issue"
         description   = "Read a Sentry issue: its title, status, level, culprit, counts and first and last seen times."
@@ -216,7 +256,7 @@ resource "spotlight_integration" "this" {
         readOnly      = true
         enabledOnMark = local.issue_mark
       }
-    }
+    }, local.resolve_tools)
 
     on = local.resolve_on
   }
