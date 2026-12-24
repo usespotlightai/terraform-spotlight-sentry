@@ -42,7 +42,7 @@ terraform {
 
 module "sentry" {
   source  = "usespotlightai/sentry/spotlight"
-  version = "0.1.0-rc.4" # x-release-please-version
+  version = "0.1.0-rc.5" # x-release-please-version
 
   workspace    = "acme"
   team         = "core"

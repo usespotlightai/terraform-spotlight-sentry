@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-rc.5](https://github.com/usespotlightai/terraform-spotlight-sentry/compare/v0.1.0-rc.4...v0.1.0-rc.5) (2026-12-24)
+
+
+### Features
+
+* Let an agent propose to resolve an issue ([#8](https://github.com/usespotlightai/terraform-spotlight-sentry/issues/8)) ([cee18f0](https://github.com/usespotlightai/terraform-spotlight-sentry/commit/cee18f05845f346b987afd2be5d8d414dd0ff9a0))
+
 ## [0.1.0-rc.4](https://github.com/usespotlightai/terraform-spotlight-sentry/compare/v0.1.0-rc.3...v0.1.0-rc.4) (2026-11-15)
 
 
